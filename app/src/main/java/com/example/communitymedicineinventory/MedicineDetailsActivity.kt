@@ -1,5 +1,6 @@
 package com.example.communitymedicineinventory
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -19,6 +20,7 @@ class MedicineDetailsActivity : AppCompatActivity() {
     private lateinit var detailStatus: TextView
 
     private lateinit var editMedicineButton: Button
+    private lateinit var deleteMedicineButton: Button
     private lateinit var backToInventoryButton: Button
 
     private var medicineId = ""
@@ -30,7 +32,6 @@ class MedicineDetailsActivity : AppCompatActivity() {
         medicineId = intent.getStringExtra("MEDICINE_ID") ?: ""
         userRole = intent.getStringExtra("USER_ROLE") ?: ""
 
-        // Allow Admin, Inventory Custodian, and Health Worker.
         if (
             userRole != "admin" &&
             userRole != "inventory_custodian" &&
@@ -56,22 +57,21 @@ class MedicineDetailsActivity : AppCompatActivity() {
         detailStatus = findViewById(R.id.detailStatus)
 
         editMedicineButton = findViewById(R.id.editMedicineButton)
+        deleteMedicineButton = findViewById(R.id.deleteMedicineButton)
         backToInventoryButton = findViewById(R.id.backToInventoryButton)
 
         // Health Workers can only view medicine details.
+        val canManageMedicine =
+            userRole == "admin" || userRole == "inventory_custodian"
+
         editMedicineButton.visibility =
-            if (userRole == "health_worker") {
-                View.GONE
-            } else {
-                View.VISIBLE
-            }
+            if (canManageMedicine) View.VISIBLE else View.GONE
+
+        deleteMedicineButton.visibility =
+            if (canManageMedicine) View.VISIBLE else View.GONE
 
         editMedicineButton.setOnClickListener {
-
-            if (
-                userRole != "admin" &&
-                userRole != "inventory_custodian"
-            ) {
+            if (!canManageMedicine) {
                 Toast.makeText(
                     this,
                     "You do not have permission to edit medicines.",
@@ -89,6 +89,19 @@ class MedicineDetailsActivity : AppCompatActivity() {
             intent.putExtra("USER_ROLE", userRole)
 
             startActivity(intent)
+        }
+
+        deleteMedicineButton.setOnClickListener {
+            if (!canManageMedicine) {
+                Toast.makeText(
+                    this,
+                    "You do not have permission to delete medicines.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@setOnClickListener
+            }
+
+            confirmDeleteMedicine()
         }
 
         backToInventoryButton.setOnClickListener {
@@ -161,5 +174,44 @@ class MedicineDetailsActivity : AppCompatActivity() {
                 ).show()
             }
         )
+    }
+
+    private fun confirmDeleteMedicine() {
+
+        AlertDialog.Builder(this)
+            .setTitle("Delete Medicine")
+            .setMessage(
+                "Are you sure you want to permanently delete ${detailName.text}?"
+            )
+            .setPositiveButton("Delete") { _, _ ->
+
+                deleteMedicineButton.isEnabled = false
+
+                MedicineRepository.delete(
+                    medicineId,
+
+                    onSuccess = {
+                        Toast.makeText(
+                            this,
+                            "Medicine deleted successfully.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+
+                        finish()
+                    },
+
+                    onError = { error ->
+                        deleteMedicineButton.isEnabled = true
+
+                        Toast.makeText(
+                            this,
+                            error,
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                )
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 }

@@ -139,6 +139,16 @@
             android:textStyle="bold" />
 
         <Button
+            android:id="@+id/deleteMedicineButton"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#D32F2F"
+            android:text="DELETE MEDICINE"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold" />
+
+        <Button
             android:id="@+id/backToInventoryButton"
             android:layout_width="match_parent"
             android:layout_height="54dp"
