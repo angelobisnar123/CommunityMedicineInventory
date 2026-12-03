@@ -51,8 +51,6 @@ object UiHelper {
             textSize = 16f
             setTextColor(Color.BLACK)
             setHintTextColor(Color.GRAY)
-
-            // Correct single-line configuration
             setSingleLine(true)
 
             background = GradientDrawable().apply {
@@ -104,7 +102,6 @@ object UiHelper {
         }
     }
 
-    // Required by AddEditMedicineActivity and StockAlertsActivity
     fun scrollable(
         context: Context,
         content: View
