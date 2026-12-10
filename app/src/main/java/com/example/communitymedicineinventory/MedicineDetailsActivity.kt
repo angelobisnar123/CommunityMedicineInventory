@@ -8,6 +8,11 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import java.util.concurrent.TimeUnit
 
 class MedicineDetailsActivity : AppCompatActivity() {
 
@@ -26,6 +31,10 @@ class MedicineDetailsActivity : AppCompatActivity() {
     private var medicineId = ""
     private var userRole = ""
 
+    companion object {
+        private const val EXPIRATION_WARNING_DAYS = 30L
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -42,6 +51,7 @@ class MedicineDetailsActivity : AppCompatActivity() {
                 "Unauthorized access.",
                 Toast.LENGTH_LONG
             ).show()
+
             finish()
             return
         }
@@ -71,12 +81,14 @@ class MedicineDetailsActivity : AppCompatActivity() {
             if (canManageMedicine) View.VISIBLE else View.GONE
 
         editMedicineButton.setOnClickListener {
+
             if (!canManageMedicine) {
                 Toast.makeText(
                     this,
                     "You do not have permission to edit medicines.",
                     Toast.LENGTH_SHORT
                 ).show()
+
                 return@setOnClickListener
             }
 
@@ -92,12 +104,14 @@ class MedicineDetailsActivity : AppCompatActivity() {
         }
 
         deleteMedicineButton.setOnClickListener {
+
             if (!canManageMedicine) {
                 Toast.makeText(
                     this,
                     "You do not have permission to delete medicines.",
                     Toast.LENGTH_SHORT
                 ).show()
+
                 return@setOnClickListener
             }
 
@@ -107,8 +121,6 @@ class MedicineDetailsActivity : AppCompatActivity() {
         backToInventoryButton.setOnClickListener {
             finish()
         }
-
-        loadMedicine()
     }
 
     override fun onResume() {
@@ -127,6 +139,7 @@ class MedicineDetailsActivity : AppCompatActivity() {
                 "Invalid medicine ID.",
                 Toast.LENGTH_SHORT
             ).show()
+
             finish()
             return
         }
@@ -142,6 +155,7 @@ class MedicineDetailsActivity : AppCompatActivity() {
                         "Medicine not found.",
                         Toast.LENGTH_SHORT
                     ).show()
+
                     finish()
                     return@getById
                 }
@@ -158,15 +172,37 @@ class MedicineDetailsActivity : AppCompatActivity() {
 
                 detailExpiration.text = medicine.expirationDate
 
+                // Check stock and expiration status.
+                val statuses = mutableListOf<String>()
+
+                if (medicine.isLowStock()) {
+                    statuses.add("Low Stock")
+                }
+
+                val daysRemaining =
+                    daysUntilExpiration(medicine.expirationDate)
+
+                when {
+                    daysRemaining != null && daysRemaining < 0 -> {
+                        statuses.add("Expired")
+                    }
+
+                    daysRemaining != null &&
+                            daysRemaining in 0..EXPIRATION_WARNING_DAYS -> {
+                        statuses.add("Expiring Soon")
+                    }
+                }
+
                 detailStatus.text =
-                    if (medicine.isLowStock()) {
-                        "Low Stock"
-                    } else {
+                    if (statuses.isEmpty()) {
                         "Available"
+                    } else {
+                        statuses.joinToString(" • ")
                     }
             },
 
             onError = { error ->
+
                 Toast.makeText(
                     this,
                     error,
@@ -174,6 +210,36 @@ class MedicineDetailsActivity : AppCompatActivity() {
                 ).show()
             }
         )
+    }
+
+    private fun daysUntilExpiration(
+        expirationDate: String
+    ): Long? {
+
+        return try {
+
+            val dateFormat = SimpleDateFormat(
+                "yyyy-MM-dd",
+                Locale.US
+            ).apply {
+                isLenient = false
+                timeZone = TimeZone.getTimeZone("UTC")
+            }
+
+            val expiration = dateFormat.parse(expirationDate)
+                ?: return null
+
+            val today = dateFormat.parse(
+                dateFormat.format(Date())
+            ) ?: return null
+
+            TimeUnit.MILLISECONDS.toDays(
+                expiration.time - today.time
+            )
+
+        } catch (e: Exception) {
+            null
+        }
     }
 
     private fun confirmDeleteMedicine() {
@@ -191,6 +257,7 @@ class MedicineDetailsActivity : AppCompatActivity() {
                     medicineId,
 
                     onSuccess = {
+
                         Toast.makeText(
                             this,
                             "Medicine deleted successfully.",
@@ -201,6 +268,7 @@ class MedicineDetailsActivity : AppCompatActivity() {
                     },
 
                     onError = { error ->
+
                         deleteMedicineButton.isEnabled = true
 
                         Toast.makeText(

@@ -5,11 +5,20 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import java.util.concurrent.TimeUnit
 
 class MedicineAdapter(
     private var medicines: List<Medicine>,
     private val onItemClick: (Medicine) -> Unit
 ) : RecyclerView.Adapter<MedicineAdapter.MedicineViewHolder>() {
+
+    companion object {
+        private const val EXPIRATION_WARNING_DAYS = 30L
+    }
 
     class MedicineViewHolder(itemView: View) :
         RecyclerView.ViewHolder(itemView) {
@@ -28,6 +37,7 @@ class MedicineAdapter(
         parent: ViewGroup,
         viewType: Int
     ): MedicineViewHolder {
+
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_medicine, parent, false)
 
@@ -38,6 +48,7 @@ class MedicineAdapter(
         holder: MedicineViewHolder,
         position: Int
     ) {
+
         val medicine = medicines[position]
 
         holder.medicineName.text = medicine.name
@@ -45,14 +56,68 @@ class MedicineAdapter(
         holder.medicineSummary.text =
             "${medicine.category} • ${medicine.quantity} ${medicine.unit}"
 
+        val statuses = mutableListOf<String>()
+
+        // Check stock quantity
         if (medicine.isLowStock()) {
-            holder.medicineStatus.text = "Low Stock"
-        } else {
-            holder.medicineStatus.text = "Available"
+            statuses.add("Low Stock")
         }
+
+        // Check expiration date
+        val daysRemaining =
+            daysUntilExpiration(medicine.expirationDate)
+
+        when {
+            daysRemaining != null && daysRemaining < 0 -> {
+                statuses.add("Expired")
+            }
+
+            daysRemaining != null &&
+                    daysRemaining in 0..EXPIRATION_WARNING_DAYS -> {
+                statuses.add("Expiring Soon")
+            }
+        }
+
+        // Display all applicable statuses
+        holder.medicineStatus.text =
+            if (statuses.isEmpty()) {
+                "Available"
+            } else {
+                statuses.joinToString(" • ")
+            }
 
         holder.itemView.setOnClickListener {
             onItemClick(medicine)
+        }
+    }
+
+    private fun daysUntilExpiration(
+        expirationDate: String
+    ): Long? {
+
+        return try {
+
+            val dateFormat = SimpleDateFormat(
+                "yyyy-MM-dd",
+                Locale.US
+            ).apply {
+                isLenient = false
+                timeZone = TimeZone.getTimeZone("UTC")
+            }
+
+            val expiration = dateFormat.parse(expirationDate)
+                ?: return null
+
+            val today = dateFormat.parse(
+                dateFormat.format(Date())
+            ) ?: return null
+
+            TimeUnit.MILLISECONDS.toDays(
+                expiration.time - today.time
+            )
+
+        } catch (e: Exception) {
+            null
         }
     }
 
