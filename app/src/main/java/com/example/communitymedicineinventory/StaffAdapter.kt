@@ -13,15 +13,21 @@ class StaffAdapter(
     class StaffViewHolder(itemView: View) :
         RecyclerView.ViewHolder(itemView) {
 
-        val staffName: TextView = itemView.findViewById(R.id.staffName)
-        val staffEmail: TextView = itemView.findViewById(R.id.staffEmail)
-        val staffRole: TextView = itemView.findViewById(R.id.staffRole)
+        val staffName: TextView =
+            itemView.findViewById(R.id.staffName)
+
+        val staffEmail: TextView =
+            itemView.findViewById(R.id.staffEmail)
+
+        val staffRole: TextView =
+            itemView.findViewById(R.id.staffRole)
     }
 
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int
     ): StaffViewHolder {
+
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_staff, parent, false)
 
@@ -32,6 +38,7 @@ class StaffAdapter(
         holder: StaffViewHolder,
         position: Int
     ) {
+
         val staff = staffList[position]
 
         holder.staffName.text = staff.name
@@ -44,7 +51,9 @@ class StaffAdapter(
         }
     }
 
-    override fun getItemCount(): Int = staffList.size
+    override fun getItemCount(): Int {
+        return staffList.size
+    }
 
     fun updateList(newList: List<Staff>) {
         staffList = newList

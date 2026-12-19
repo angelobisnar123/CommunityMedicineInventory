@@ -7,10 +7,12 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
 
 class DashboardActivity : AppCompatActivity() {
 
+    private lateinit var welcomeText: TextView
     private lateinit var totalText: TextView
     private lateinit var lowStockText: TextView
 
@@ -22,14 +24,16 @@ class DashboardActivity : AppCompatActivity() {
 
     private var userRole: String = ""
 
+    private val usersRef = FirebaseDatabase.getInstance(
+        "https://communitymedicineinventory-default-rtdb.asia-southeast1.firebasedatabase.app"
+    ).getReference("users")
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Get the role passed from LoginActivity.
         userRole = intent.getStringExtra("USER_ROLE") ?: ""
 
-        // Allow only Inventory Custodian and Health Worker here.
-        // Admin uses AdminDashboardActivity.
+        // Check authorized staff roles
         if (
             userRole != "inventory_custodian" &&
             userRole != "health_worker"
@@ -44,7 +48,7 @@ class DashboardActivity : AppCompatActivity() {
             return
         }
 
-        // Check Firebase authentication.
+        // Check Firebase authentication
         if (FirebaseAuth.getInstance().currentUser == null) {
             returnToLogin()
             return
@@ -52,6 +56,8 @@ class DashboardActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_dashboard)
 
+        // Initialize views
+        welcomeText = findViewById(R.id.welcomeText)
         totalText = findViewById(R.id.totalText)
         lowStockText = findViewById(R.id.lowStockText)
 
@@ -59,7 +65,7 @@ class DashboardActivity : AppCompatActivity() {
         stockAlertsButton = findViewById(R.id.stockAlertsButton)
         logoutButton = findViewById(R.id.logoutButton)
 
-        // Open Inventory.
+        // Open Inventory
         inventoryButton.setOnClickListener {
 
             val intent = Intent(
@@ -68,11 +74,10 @@ class DashboardActivity : AppCompatActivity() {
             )
 
             intent.putExtra("USER_ROLE", userRole)
-
             startActivity(intent)
         }
 
-        // Open Stock Alerts.
+        // Open Stock Alerts
         stockAlertsButton.setOnClickListener {
 
             val intent = Intent(
@@ -81,11 +86,10 @@ class DashboardActivity : AppCompatActivity() {
             )
 
             intent.putExtra("USER_ROLE", userRole)
-
             startActivity(intent)
         }
 
-        // Logout.
+        // Logout
         logoutButton.setOnClickListener {
 
             FirebaseAuth.getInstance().signOut()
@@ -103,6 +107,9 @@ class DashboardActivity : AppCompatActivity() {
             return
         }
 
+        loadUserName()
+
+        // Load medicine statistics
         databaseListener = MedicineRepository.observeAll(
 
             onDataChanged = { medicines ->
@@ -112,10 +119,12 @@ class DashboardActivity : AppCompatActivity() {
                 val lowStockCount =
                     medicines.count { it.isLowStock() }
 
-                lowStockText.text = lowStockCount.toString()
+                lowStockText.text =
+                    lowStockCount.toString()
             },
 
             onError = { error ->
+
                 Toast.makeText(
                     this,
                     error,
@@ -123,6 +132,54 @@ class DashboardActivity : AppCompatActivity() {
                 ).show()
             }
         )
+    }
+
+    private fun loadUserName() {
+
+        val uid = FirebaseAuth.getInstance()
+            .currentUser?.uid
+
+        if (uid.isNullOrBlank()) {
+            welcomeText.text = "Welcome"
+            return
+        }
+
+        usersRef.child(uid).get()
+            .addOnSuccessListener { snapshot ->
+
+                val firstName = snapshot.child("firstName")
+                    .getValue(String::class.java) ?: ""
+
+                val lastName = snapshot.child("lastName")
+                    .getValue(String::class.java) ?: ""
+
+                // Support older profiles
+                val oldName = snapshot.child("name")
+                    .getValue(String::class.java) ?: ""
+
+                val fullName = if (
+                    firstName.isNotBlank() ||
+                    lastName.isNotBlank()
+                ) {
+                    "$firstName $lastName".trim()
+                } else {
+                    oldName
+                }
+
+                welcomeText.text = if (fullName.isNotBlank()) {
+                    "Welcome $fullName"
+                } else {
+                    "Welcome"
+                }
+            }
+            .addOnFailureListener { error ->
+
+                Toast.makeText(
+                    this,
+                    "Unable to load profile: ${error.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
     }
 
     override fun onStop() {

@@ -18,6 +18,7 @@ class StaffListActivity : AppCompatActivity() {
     private lateinit var staffAdapter: StaffAdapter
 
     private val staffList = mutableListOf<Staff>()
+
     private var staffListener: ValueEventListener? = null
 
     private val usersRef = FirebaseDatabase.getInstance(
@@ -33,7 +34,9 @@ class StaffListActivity : AppCompatActivity() {
 
         staffAdapter = StaffAdapter(staffList)
 
-        staffRecyclerView.layoutManager = LinearLayoutManager(this)
+        staffRecyclerView.layoutManager =
+            LinearLayoutManager(this)
+
         staffRecyclerView.adapter = staffAdapter
 
         backToAdminButton.setOnClickListener {
@@ -55,15 +58,38 @@ class StaffListActivity : AppCompatActivity() {
                     val role = child.child("role")
                         .getValue(String::class.java) ?: ""
 
-                    if (role == "inventory_custodian" ||
-                        role == "health_worker") {
+                    if (
+                        role == "inventory_custodian" ||
+                        role == "health_worker"
+                    ) {
+
+                        // Read first and last name
+                        val firstName = child.child("firstName")
+                            .getValue(String::class.java) ?: ""
+
+                        val lastName = child.child("lastName")
+                            .getValue(String::class.java) ?: ""
+
+                        // Support older accounts that used "name"
+                        val oldName = child.child("name")
+                            .getValue(String::class.java) ?: ""
+
+                        val fullName = if (
+                            firstName.isNotBlank() ||
+                            lastName.isNotBlank()
+                        ) {
+                            "$firstName $lastName".trim()
+                        } else {
+                            oldName
+                        }
+
+                        val email = child.child("email")
+                            .getValue(String::class.java) ?: ""
 
                         val staff = Staff(
                             uid = child.key ?: "",
-                            name = child.child("name")
-                                .getValue(String::class.java) ?: "",
-                            email = child.child("email")
-                                .getValue(String::class.java) ?: "",
+                            name = fullName,
+                            email = email,
                             role = role
                         )
 

@@ -37,22 +37,43 @@
             android:orientation="vertical"
             android:padding="22dp">
 
-            <!-- Staff Name -->
+            <!-- First Name -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Staff Name"
+                android:text="First Name"
                 android:textColor="#174D3A"
                 android:textStyle="bold" />
 
             <EditText
-                android:id="@+id/staffNameInput"
+                android:id="@+id/staffFirstNameInput"
                 android:layout_width="match_parent"
                 android:layout_height="55dp"
                 android:layout_marginTop="8dp"
                 android:backgroundTint="#83B89B"
-                android:hint="Enter staff name"
-                android:inputType="textPersonName"
+                android:hint="Enter first name"
+                android:inputType="textPersonName|textCapWords"
+                android:padding="14dp"
+                android:textColor="#174D3A"
+                android:textColorHint="#8A9D91" />
+
+            <!-- Last Name -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="Last Name"
+                android:textColor="#174D3A"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/staffLastNameInput"
+                android:layout_width="match_parent"
+                android:layout_height="55dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#83B89B"
+                android:hint="Enter last name"
+                android:inputType="textPersonName|textCapWords"
                 android:padding="14dp"
                 android:textColor="#174D3A"
                 android:textColorHint="#8A9D91" />

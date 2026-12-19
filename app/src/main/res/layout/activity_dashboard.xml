@@ -22,7 +22,6 @@
                 android:layout_width="52dp"
                 android:layout_height="52dp"
                 android:background="@drawable/cm"
-                android:src="@drawable/cm"
                 android:gravity="center"
                 android:text="CM"
                 android:textColor="#FFFFFF"
@@ -36,10 +35,12 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
 
+                <!-- Dynamic User Name -->
                 <TextView
+                    android:id="@+id/welcomeText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Welcome Angel Lou W. Bisnar"
+                    android:text="Welcome"
                     android:textColor="#174D3A"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -52,6 +53,7 @@
                     android:textSize="10sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.08" />
+
             </LinearLayout>
         </LinearLayout>
 
@@ -119,6 +121,7 @@
                 android:text="Medicine records available"
                 android:textColor="#D2E4D9"
                 android:textSize="13sp" />
+
         </LinearLayout>
 
         <!-- Low Stock Card -->
@@ -156,9 +159,10 @@
                 android:text="Medicines that need restocking"
                 android:textColor="#718078"
                 android:textSize="13sp" />
+
         </LinearLayout>
 
-        <!-- Quick Actions -->
+        <!-- Management -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
